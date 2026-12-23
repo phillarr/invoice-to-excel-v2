@@ -1,0 +1,301 @@
+{
+    "name": "Invoice to Excel v2",
+    "flow": [
+        {
+            "id": 1,
+            "module": "google-email:triggerWatchNewEmails",
+            "version": 4,
+            "parameters": {
+                "from": "sender@example.com",
+                "limit": 5,
+                "folder": "INBOX",
+                "format": "full",
+                "criteria": "is:unread",
+                "labelIds": "",
+                "markSeen": true,
+                "filterType": "simpleSearch",
+                "hasAttachment": true
+            },
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 300,
+                    "name": "Invoice email arrives"
+                }
+            }
+        },
+        {
+            "id": 2,
+            "module": "google-email:listEmailAttachments",
+            "version": 4,
+            "parameters": {},
+            "mapper": {
+                "include": [
+                    "attachment"
+                ],
+                "messageId": "{{1.id}}",
+                "returnAttachmentData": true
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 300,
+                    "name": "Get the file"
+                }
+            }
+        },
+        {
+            "id": 3,
+            "module": "builtin:BasicIfElse",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 300,
+                    "name": "PDF or image?"
+                }
+            },
+            "branches": [
+                {
+                    "merge": true,
+                    "label": "PDF",
+                    "type": "condition",
+                    "flow": [
+                        {
+                            "id": 4,
+                            "module": "anthropic-claude:createAMessage",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "model": "claude-haiku-5-5",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {
+                                                "type": "document",
+                                                "pdfFileData": "{{2.data}}",
+                                                "pdfFileName": "{{2.filename}}"
+                                            },
+                                            {
+                                                "text": "Write your instructions here. See \"The rules behind the AI step\" in the README.",
+                                                "type": "text"
+                                            }
+                                        ],
+                                        "inputType": "multiple"
+                                    }
+                                ],
+                                "max_tokens": 4000
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 0,
+                                    "name": "Read the PDF"
+                                }
+                            }
+                        }
+                    ],
+                    "conditions": [
+                        [
+                            {
+                                "a": "{{lower(2.filename)}}",
+                                "b": ".pdf",
+                                "o": "text:endwith"
+                            }
+                        ]
+                    ]
+                },
+                {
+                    "merge": true,
+                    "label": "Image",
+                    "type": "condition",
+                    "flow": [
+                        {
+                            "id": 5,
+                            "module": "anthropic-claude:createAMessage",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "model": "claude-haiku-5-5",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {
+                                                "type": "image",
+                                                "source": {
+                                                    "data": "{{2.data}}",
+                                                    "filename": "{{2.filename}}"
+                                                }
+                                            },
+                                            {
+                                                "text": "Write your instructions here. See \"The rules behind the AI step\" in the README.",
+                                                "type": "text"
+                                            }
+                                        ],
+                                        "inputType": "multiple"
+                                    }
+                                ],
+                                "max_tokens": 4000
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 300,
+                                    "name": "Read the image"
+                                }
+                            }
+                        }
+                    ],
+                    "conditions": [
+                        [
+                            {
+                                "a": "{{lower(2.filename)}}",
+                                "b": ".jpg",
+                                "o": "text:endwith"
+                            }
+                        ],
+                        [
+                            {
+                                "a": "{{lower(2.filename)}}",
+                                "b": ".jpeg",
+                                "o": "text:endwith"
+                            }
+                        ],
+                        [
+                            {
+                                "a": "{{lower(2.filename)}}",
+                                "b": ".png",
+                                "o": "text:endwith"
+                            }
+                        ]
+                    ]
+                },
+                {
+                    "merge": false,
+                    "disabled": false,
+                    "label": "",
+                    "type": "else",
+                    "flow": [
+                        {
+                            "id": 13,
+                            "module": "placeholder:Placeholder",
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 600
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "module": "builtin:BasicMerge",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 1200,
+                    "y": 300,
+                    "name": "Back to one flow"
+                }
+            },
+            "outputs": [
+                {
+                    "name": "text",
+                    "mappings": [
+                        "{{4.rawResponse}}",
+                        "{{5.rawResponse}}"
+                    ]
+                }
+            ],
+            "filters": [
+                null,
+                null
+            ]
+        },
+        {
+            "id": 7,
+            "module": "json:ParseJSON",
+            "version": 1,
+            "mapper": {
+                "json": "{{6.text}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 1500,
+                    "y": 300,
+                    "name": "Turn the answer into fields"
+                }
+            }
+        },
+        {
+            "id": 8,
+            "module": "builtin:BasicFeeder",
+            "version": 1,
+            "mapper": {
+                "array": "{{7.lines}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 1800,
+                    "y": 300,
+                    "name": "One row per line"
+                }
+            }
+        },
+        {
+            "id": 9,
+            "module": "microsoft-excel:addATableRow",
+            "version": 2,
+            "parameters": {},
+            "mapper": {
+                "table": "Invoices",
+                "select": "map",
+                "values": [
+                    "{{7.invoice_number}}",
+                    "{{7.supplier}}",
+                    "{{7.date}}",
+                    "{{8.description}}",
+                    "{{8.quantity}}",
+                    "{{8.unit_price}}",
+                    "{{8.tax_rate}}",
+                    "{{8.amount}}",
+                    "{{7.total}}"
+                ],
+                "selectB": "my",
+                "workbookId": ""
+            },
+            "metadata": {
+                "designer": {
+                    "x": 2100,
+                    "y": 300,
+                    "name": "Add the row to Excel"
+                }
+            }
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "notes": []
+    }
+}
