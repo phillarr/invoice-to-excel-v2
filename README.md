@@ -2,7 +2,9 @@
 
 Takes the invoice attached to an email, a PDF, a scan or a photo, reads it with AI, and adds one row per invoice line to an Excel table.
 
-<!-- VIDEO -->
+[![Watch the video](https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-red?logo=youtube)](https://www.youtube.com/watch?v=48jqXfl6Kdc)
+
+[![Watch the video on YouTube](thumbnail.jpg)](https://www.youtube.com/watch?v=48jqXfl6Kdc)
 
 Example. The invoice in the demo is a photo (JPG) with three lines and a total of 834.00 EUR. The table after the run:
 
